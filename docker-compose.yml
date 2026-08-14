@@ -1,0 +1,85 @@
+services:
+
+  # One-shot init: generates the RS256 key pair into a named volume so that
+  # `docker compose up --build` works on a fresh clone with zero manual steps.
+  # Keys persist across restarts and are only regenerated if missing.
+  keys-init:
+    build:
+      context: ./go-api
+      target: builder
+    command:
+      - sh
+      - -c
+      - |
+        if [ ! -f /keys/jwt_private.pem ]; then
+          go run ./cmd/genkeys -out /keys
+          chmod 644 /keys/jwt_private.pem /keys/jwt_public.pem
+          echo "keys-init: RSA key pair generated"
+        else
+          echo "keys-init: keys already exist, skipping"
+        fi
+    volumes:
+      - keys-data:/keys
+
+  # Api Node:
+  node-api:
+    build: ./node-api
+    container_name: itsg-node-api
+    environment:
+      APP_ENV: production
+      LOG_LEVEL: info
+      NODE_API_PORT: 3000
+      JWT_PUBLIC_KEY_PATH: /keys/jwt_public.pem
+      MAX_MATRIX_DIMENSION: ${MAX_MATRIX_DIMENSION:-100}
+    ports:
+      - "3000:3000"
+    volumes:
+      - keys-data:/keys:ro
+    depends_on:
+      keys-init:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:3000/health/live"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    networks:
+      - itsg-net
+
+  # Api Go:
+  go-api:
+    build:
+      context: ./go-api
+      args:
+        VERSION: ${APP_VERSION:-dev}
+    container_name: itsg-go-api
+    environment:
+      GO_API_PORT: 8080
+      JWT_PRIVATE_KEY_PATH: /keys/jwt_private.pem
+      STATS_SERVICE_URL: http://node-api:3000
+      MAX_MATRIX_DIMENSION: ${MAX_MATRIX_DIMENSION:-100}
+      DEMO_USERNAME: demo
+      DEMO_PASSWORD_HASH: $$2a$$10$$ykhT2qPcbOFwRJPiRD1TSuNynG9ce1qFRJH05hGh4ikqam7HJ904O
+    ports:
+      - "8080:8080"
+    volumes:
+      - keys-data:/keys:ro
+    depends_on:
+      keys-init:
+        condition: service_completed_successfully
+      node-api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:8080/health/live"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    networks:
+      - itsg-net
+
+networks:
+  itsg-net:
+    driver: bridge
+
+volumes:
+  keys-data:

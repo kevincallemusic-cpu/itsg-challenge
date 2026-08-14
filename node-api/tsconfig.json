@@ -1,0 +1,54 @@
+{
+  // Target/lib are modern because this service only ever runs on Node 22+ in a
+  // container we control. There is no browser and no legacy runtime to support, so
+  // down-levelling would only obscure the emitted output for no benefit.
+  "compilerOptions": {
+    "target": "ES2023",
+    "lib": ["ES2023"],
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+
+    "outDir": "./dist",
+    "rootDir": "./src",
+    "sourceMap": true,
+    "declaration": false,
+
+    // --- Type safety -------------------------------------------------------
+    // `strict` is the baseline. The four flags below are NOT covered by it and each
+    // closes a real class of runtime bug that TypeScript would otherwise wave through.
+    "strict": true,
+
+    // Without this, `matrix[999]` is typed as number rather than number | undefined,
+    // so out-of-bounds access silently yields undefined and produces NaN downstream.
+    // For a service whose entire job is indexing arrays, this flag is essential.
+    "noUncheckedIndexedAccess": true,
+
+    // Distinguishes "the key is absent" from "the key is present and undefined".
+    // Relevant to optional config fields where the two mean different things.
+    "exactOptionalPropertyTypes": true,
+
+    // Forces every switch case to break/return. Fall-through is almost always a bug.
+    "noFallthroughCasesInSwitch": true,
+
+    // Catches `override` mistakes and unused locals early, keeping review focused on
+    // logic rather than dead code.
+    "noImplicitOverride": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+
+    // Express error middleware requires a 4-argument signature even when `next` is
+    // unused, so allow a leading underscore to opt out of the unused check.
+    "verbatimModuleSyntax": true,
+
+    "esModuleInterop": true,
+    "forceConsistentCasingInFileNames": true,
+    "skipLibCheck": true,
+    "resolveJsonModule": true
+  },
+  "include": ["src/**/*"],
+  // Test files and test-only helpers are excluded from the PRODUCTION build: shipping
+  // key-generation helpers in a runtime image would be both dead weight and a
+  // needless expansion of the attack surface. They are still type-checked, because
+  // vitest type-checks what it runs and `npm run typecheck` covers the whole tree.
+  "exclude": ["node_modules", "dist", "**/*.test.ts", "src/test-support/**"]
+}

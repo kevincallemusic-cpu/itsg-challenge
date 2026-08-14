@@ -1,0 +1,28 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+coverage/
+
+# Tests and test support
+src/**/*.test.ts
+src/test-support/
+
+# Config files not needed at runtime
+tsconfig.test.json
+vitest.config.ts
+vitest.setup.ts
+
+# Git
+.git/
+.gitignore
+
+# Editor
+.vscode/
+.idea/
+*.swp
+
+# Environment
+.env
+.env.local

@@ -1,0 +1,23 @@
+# Build artifacts and caches
+bin/
+*.exe
+*.test
+*.out
+coverage.out
+cov.txt
+
+# Keys must never be baked into an image
+keys/
+
+# Git
+.git/
+.gitignore
+
+# Editor
+.vscode/
+.idea/
+*.swp
+
+# Environment (secrets)
+.env
+.env.local

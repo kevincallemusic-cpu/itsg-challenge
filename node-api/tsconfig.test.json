@@ -1,0 +1,19 @@
+{
+  // Type-checking configuration that covers the WHOLE tree, including tests and
+  // test-only helpers.
+  //
+  // Why a second config? tsconfig.json deliberately excludes tests from the production
+  // build so they are not emitted into dist/. But excluded files are also unchecked,
+  // and un-type-checked tests are how a test suite quietly rots: a broken helper
+  // signature would only surface as a confusing runtime failure. This config gives
+  // `npm run typecheck` full coverage without polluting the build output.
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": true
+  },
+  // vitest.config.ts is deliberately NOT included: it imports from "vitest/config",
+  // which resolves only under bundler module resolution, not NodeNext. Adding it would
+  // require a third config for a single file that vitest already validates when it runs.
+  "include": ["src/**/*"],
+  "exclude": ["node_modules", "dist"]
+}
